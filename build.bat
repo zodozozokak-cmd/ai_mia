@@ -1,43 +1,42 @@
 @echo off
-chcp 65001 >nul
-echo ============================================
-echo   Сборка AstraChat.exe (обучение + сборка)
-echo ============================================
+echo ==============================================
+echo   AstraChat.exe builder (train + package)
+echo ==============================================
 echo.
 
 where py >nul 2>nul
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Python не найден. Установите его с https://www.python.org/downloads/
-    echo При установке обязательно отметьте галочку "Add Python to PATH"!
+    echo [ERROR] Python not found. Install it from https://www.python.org/downloads/
+    echo Be sure to check "Add Python to PATH" during install!
     pause
     exit /b 1
 )
 
-echo [1/4] Установка numpy...
+echo [1/4] Installing numpy...
 py -3 -m pip install --quiet numpy
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Не удалось установить numpy. Проверьте интернет.
+    echo [ERROR] Could not install numpy. Check your internet connection.
     pause
     exit /b 1
 )
 
-echo [2/4] Установка PyTorch (CPU-версия, ~200 МБ, скачивается один раз)...
+echo [2/4] Installing PyTorch (CPU version, ~200 MB, may take a while)...
 py -3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Не удалось установить PyTorch. Проверьте интернет.
+    echo [ERROR] Could not install PyTorch. Check your internet connection.
     pause
     exit /b 1
 )
 
-echo [3/4] Обучение модели Астра (~5-10 минут, набор уроков выводится ниже)...
+echo [3/4] Training the Astra model (~5-10 minutes, do not close this window)...
 py -3 astra.py
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Обучение не удалось.
+    echo [ERROR] Training failed.
     pause
     exit /b 1
 )
 
-echo [4/4] Сборка единого exe-файла...
+echo [4/4] Building AstraChat.exe...
 py -3 -m pip install --quiet pyinstaller
 py -3 -m PyInstaller --onefile --name AstraChat --noconfirm ^
     --add-data "astra_weights.npz;." ^
@@ -45,14 +44,14 @@ py -3 -m PyInstaller --onefile --name AstraChat --noconfirm ^
     --add-data "corpus.txt;." ^
     astra_app.py
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Сборка не удалась.
+    echo [ERROR] Build failed.
     pause
     exit /b 1
 )
 
 echo.
-echo ============================================
-echo   ГОТОВО! Файл: dist\AstraChat.exe
-echo   Он полностью автономный - можно передавать кому угодно.
-echo ============================================
+echo ==============================================
+echo   DONE! Your file: dist\AstraChat.exe
+echo   It is standalone - you can move it anywhere.
+echo ==============================================
 pause
