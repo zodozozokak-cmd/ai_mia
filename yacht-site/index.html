@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AZURE YACHTS — Яхты вашей мечты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="preloader" id="preloader">
+  <div class="preloader-anchor">
+    <svg viewBox="0 0 64 64" class="preloader-anchor-svg">
+      <path d="M32 6 L44 34 H20 Z" fill="none" stroke="#c9a962" stroke-width="2"/>
+      <path d="M10 40 Q22 50 32 40 Q42 50 54 40" fill="none" stroke="#c9a962" stroke-width="2">
+        <animate attributeName="d" dur="1.6s" repeatCount="indefinite"
+          values="M10 40 Q22 50 32 40 Q42 50 54 40;
+                  M10 40 Q22 34 32 40 Q42 34 54 40;
+                  M10 40 Q22 50 32 40 Q42 50 54 40"/>
+      </path>
+    </svg>
+    <div class="preloader-text">AZURE YACHTS</div>
+  </div>
+</div>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<nav class="nav" id="nav">
+  <a class="nav-logo" href="#hero">AZURE<span>YACHTS</span></a>
+  <div class="nav-links" id="navLinks">
+    <a href="#fleet">Флот</a>
+    <a href="#about">О нас</a>
+    <a href="#process">Как купить</a>
+    <a href="#contact">Контакты</a>
+  </div>
+  <a href="#contact" class="nav-cta">Записаться на просмотр</a>
+  <button class="nav-burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="hero" id="hero">
+  <div class="hero-bg" id="heroBg"></div>
+  <div class="hero-particles" id="particles"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow reveal">Монако · Портофино · Дубай</p>
+    <h1 class="hero-title">
+      <span class="reveal">Яхта — это</span>
+      <span class="reveal hero-title-accent">не транспорт.</span>
+      <span class="reveal">Это свобода.</span>
+    </h1>
+    <p class="hero-sub reveal">Коллекция лучших моторных и парусных яхт мира. От 12 до 90 метров. Личный брокер, юридическое сопровождение и передача судна под ключ.</p>
+    <div class="hero-actions reveal">
+      <a href="#fleet" class="btn btn-gold">Смотреть флот</a>
+      <a href="#contact" class="btn btn-ghost">Консультация брокера</a>
+    </div>
+  </div>
+  <div class="hero-waves">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path class="wave wave-1" d="M0,64 C240,110 480,20 720,60 C960,100 1200,30 1440,70 L1440,120 L0,120 Z" fill="rgba(10,22,38,.55)"/>
+      <path class="wave wave-2" d="M0,80 C260,30 520,110 780,70 C1040,30 1240,90 1440,60 L1440,120 L0,120 Z" fill="rgba(6,15,28,.8)"/>
+      <path class="wave wave-3" d="M0,95 C300,60 600,110 900,85 C1150,66 1300,95 1440,85 L1440,120 L0,120 Z" fill="#060f1c"/>
+    </svg>
+  </div>
+  <div class="hero-scroll" aria-hidden="true"><span></span></div>
+</header>
+
+<main>
+
+<section class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>SUNSEEKER 88 ✦ AZIMUT TRIDECK 38 ✦ FERRETTI 1000 ✦ PERSHING 8X ✦ BENETTI OASIS 34 ✦ RIVA 102' CORSAIRO ✦ SANLORENZO SL96A ✦ </span>
+    <span>SUNSEEKER 88 ✦ AZIMUT TRIDECK 38 ✦ FERRETTI 1000 ✦ PERSHING 8X ✦ BENETTI OASIS 34 ✦ RIVA 102' CORSAIRO ✦ SANLORENZO SL96A ✦ </span>
+  </div>
+</section>
+
+<section class="section" id="fleet">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow reveal">Наш флот</p>
+      <h2 class="section-title reveal">Яхты в наличии</h2>
+      <p class="section-sub reveal">Каждое судно проверено независимым сюрвейером и готово к передаче.</p>
+    </div>
+
+    <div class="filter-bar reveal" id="filterBar">
+      <button class="filter active" data-filter="all">Все</button>
+      <button class="filter" data-filter="motor">Моторные</button>
+      <button class="filter" data-filter="sail">Парусные</button>
+      <button class="filter" data-filter="super">Суперяхты</button>
+    </div>
+
+    <div class="fleet-grid" id="fleetGrid">
+
+      <article class="yacht-card reveal" data-type="motor" data-price="8.9">
+        <div class="yacht-media">
+          <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80" alt="Моторная яхта Azure 62" loading="lazy">
+          <span class="yacht-badge">В наличии</span>
+          <div class="yacht-veil"></div>
+          <button class="yacht-view" data-yacht="azure62">Подробнее</button>
+        </div>
+        <div class="yacht-body">
+          <div class="yacht-topline"><h3>Azure 62 Fly</h3><span class="yacht-type">Моторная</span></div>
+          <p class="yacht-desc">Идеальный вход в мир больших яхт. Флайбридж с панорамой, три каюты, стабилизаторы.</p>
+          <div class="yacht-specs">
+            <div><b>2022</b><span>год</span></div>
+            <div><b>19,8 м</b><span>длина</span></div>
+            <div><b>6</b><span>гостей</span></div>
+            <div><b>28 уз</b><span>крейсер</span></div>
+          </div>
+          <div class="yacht-foot">
+            <div class="yacht-price">€ 8 900 000<small>или от € 62 000 / мес</small></div>
+            <a href="#contact" class="btn btn-line">Купить</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="yacht-card reveal" data-type="super" data-price="34.5">
+        <div class="yacht-media">
+          <img src="https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=1200&q=80" alt="Суперяхта Meridian 40" loading="lazy">
+          <span class="yacht-badge">В наличии</span>
+          <div class="yacht-veil"></div>
+          <button class="yacht-view" data-yacht="meridian40">Подробнее</button>
+        </div>
+        <div class="yacht-body">
+          <div class="yacht-topline"><h3>Meridian 40m</h3><span class="yacht-type">Суперяхта</span></div>
+          <p class="yacht-desc">Стальная экспедиционная суперяхта. Владельческая палуба, вертолётная площадка, экипаж 7 человек.</p>
+          <div class="yacht-specs">
+            <div><b>2019</b><span>год</span></div>
+            <div><b>40 м</b><span>длина</span></div>
+            <div><b>12</b><span>гостей</span></div>
+            <div><b>4 500 миль</b><span>запас хода</span></div>
+          </div>
+          <div class="yacht-foot">
+            <div class="yacht-price">€ 34 500 000<small>или от € 240 000 / мес</small></div>
+            <a href="#contact" class="btn btn-line">Купить</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="yacht-card reveal" data-type="sail" data-price="4.2">
+        <div class="yacht-media">
+          <img src="https://images.unsplash.com/photo-1500930287596-c1ecaa373bb2?auto=format&fit=crop&w=1200&q=80" alt="Парусная яхта Zephyr 54" loading="lazy">
+          <span class="yacht-badge">В наличии</span>
+          <div class="yacht-veil"></div>
+          <button class="yacht-view" data-yacht="zephyr54">Подробнее</button>
+        </div>
+        <div class="yacht-body">
+          <div class="yacht-topline"><h3>Zephyr 54</h3><span class="yacht-type">Парусная</span></div>
+          <p class="yacht-desc">Карбоновая мачта, электрические лебёдки, элегантный интерьер из дуба и льна. Рождена для регат и дальних переходов.</p>
+          <div class="yacht-specs">
+            <div><b>2023</b><span>год</span></div>
+            <div><b>16,4 м</b><span>длина</span></div>
+            <div><b>8</b><span>гостей</span></div>
+            <div><b>12 уз</b><span>под парусом</span></div>
+          </div>
+          <div class="yacht-foot">
+            <div class="yacht-price">€ 4 200 000<small>или от € 29 000 / мес</small></div>
+            <a href="#contact" class="btn btn-line">Купить</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="yacht-card reveal" data-type="motor" data-price="15.8">
+        <div class="yacht-media">
+          <img src="https://images.unsplash.com/photo-1559632207-96b4f90d0f9c?auto=format&fit=crop&w=1200&q=80" alt="Моторная яхта Corsair 78" loading="lazy">
+          <span class="yacht-badge">Новинка</span>
+          <div class="yacht-veil"></div>
+          <button class="yacht-view" data-yacht="corsair78">Подробнее</button>
+        </div>
+        <div class="yacht-body">
+          <div class="yacht-topline"><h3>Corsair 78 Open</h3><span class="yacht-type">Моторная</span></div>
+          <p class="yacht-desc">Спортивный характер итальянской школы дизайна. 48 узлов максимальной скорости и открытая корма-пляж.</p>
+          <div class="yacht-specs">
+            <div><b>2024</b><span>год</span></div>
+            <div><b>23,7 м</b><span>длина</span></div>
+            <div><b>9</b><span>гостей</span></div>
+            <div><b>48 уз</b><span>максимум</span></div>
+          </div>
+          <div class="yacht-foot">
+            <div class="yacht-price">€ 15 800 000<small>или от € 110 000 / мес</small></div>
+            <a href="#contact" class="btn btn-line">Купить</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="yacht-card reveal" data-type="super" data-price="52.0">
+        <div class="yacht-media">
+          <img src="https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80" alt="Суперяхта Neptune 60" loading="lazy">
+          <span class="yacht-badge">Эксклюзив</span>
+          <div class="yacht-veil"></div>
+          <button class="yacht-view" data-yacht="neptune60">Подробнее</button>
+        </div>
+        <div class="yacht-body">
+          <div class="yacht-topline"><h3>Neptune 60m</h3><span class="yacht-type">Суперяхта</span></div>
+          <p class="yacht-desc">Флагман коллекции. Бесконечная палуба с бассейном-инфинити, спа, кинозал и 6 кают для гостей.</p>
+          <div class="yacht-specs">
+            <div><b>2021</b><span>год</span></div>
+            <div><b>60 м</b><span>длина</span></div>
+            <div><b>14</b><span>гостей</span></div>
+            <div><b>5 000 миль</b><span>запас хода</span></div>
+          </div>
+          <div class="yacht-foot">
+            <div class="yacht-price">€ 52 000 000<small>цена по запросу</small></div>
+            <a href="#contact" class="btn btn-line">Купить</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="yacht-card reveal" data-type="sail" data-price="2.7">
+        <div class="yacht-media">
+          <img src="https://images.unsplash.com/photo-1534854638093-bada1813ca19?auto=format&fit=crop&w=1200&q=80" alt="Парусная яхта Aurora 44" loading="lazy">
+          <span class="yacht-badge">В наличии</span>
+          <div class="yacht-veil"></div>
+          <button class="yacht-view" data-yacht="aurora44">Подробнее</button>
+        </div>
+        <div class="yacht-body">
+          <div class="yacht-topline"><h3>Aurora 44</h3><span class="yacht-type">Парусная</span></div>
+          <p class="yacht-desc">Лёгкий и быстрый крейсер для семейных выходов в море. Управляется экипажем из двух человек.</p>
+          <div class="yacht-specs">
+            <div><b>2020</b><span>год</span></div>
+            <div><b>13,4 м</b><span>длина</span></div>
+            <div><b>6</b><span>гостей</span></div>
+            <div><b>10 уз</b><span>под парусом</span></div>
+          </div>
+          <div class="yacht-foot">
+            <div class="yacht-price">€ 2 700 000<small>или от € 19 000 / мес</small></div>
+            <a href="#contact" class="btn btn-line">Купить</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="container about-grid">
+    <div class="about-media reveal">
+      <div class="about-frame">
+        <img src="https://images.unsplash.com/photo-1559632207-96b4f90d0f9c?auto=format&fit=crop&w=900&q=80" alt="Яхта на закате" loading="lazy">
+      </div>
+      <div class="about-stat float-slow">
+        <b>18</b><span>лет на рынке</span>
+      </div>
+      <div class="about-stat about-stat-2 float-slow">
+        <b>340+</b><span>сделок закрыто</span>
+      </div>
+    </div>
+    <div class="about-text">
+      <p class="eyebrow reveal">О компании</p>
+      <h2 class="section-title reveal">Мы не продаём яхты.<br>Мы открываем горизонты.</h2>
+      <p class="reveal">Azure Yachts — брокерский дом полного цикла. Мы помогаем выбрать судно, проверяем его юридическую историю, ведём переговоры, оформляем флаг и регистрацию, а после сделки остаёмся рядом: менеджмент, экипаж, страхование и стоянка.</p>
+      <ul class="about-list">
+        <li class="reveal"><span>01</span> Независимый сюрвейерский осмотр перед покупкой</li>
+        <li class="reveal"><span>02</span> Юридическая чистота и безопасный расчёт через эскроу</li>
+        <li class="reveal"><span>03</span> Флаг, регистрация и страхование под ключ</li>
+        <li class="reveal"><span>04</span> Круглосуточный менеджмент судна после сделки</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="process section-dark" id="process">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow reveal">Как купить</p>
+      <h2 class="section-title reveal">Четыре шага к вашей яхте</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">01</div>
+        <h3>Брифинг</h3>
+        <p>Рассказываете, как будете использовать яхту: маршрут, частота выходов, размер экипажа. Мы формируем шорт-лист.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">02</div>
+        <h3>Просмотр и осмотр</h3>
+        <p>Организуем морские испытания и сюрвейерский отчёт по выбранному судну — вы видите всё до подписания.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">03</div>
+        <h3>Сделка</h3>
+        <p>Торг, контракт МОФ, безопасный расчёт через эскроу-счёт. Средства замораживаются до передачи судна.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">04</div>
+        <h3>Передача</h3>
+        <p>Регистрация под флагом, страхование, обучение экипажа. Вы выходите в море на собственной яхте.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="container cta-inner">
+    <h2 class="reveal">Готовы увидеть свою яхту вживую?</h2>
+    <p class="reveal">Оставьте заявку — брокер свяжется с вами в течение 30 минут и подберёт варианты под ваш бюджет.</p>
+    <a href="#contact" class="btn btn-gold reveal">Получить подборку</a>
+  </div>
+</section>
+
+<section class="section" id="contact">
+  <div class="container contact-grid">
+    <div class="contact-info">
+      <p class="eyebrow reveal">Контакты</p>
+      <h2 class="section-title reveal">Свяжитесь с брокером</h2>
+      <p class="reveal">Монако, Port Hercule, Quai Antoine 1er<br>Пн–Вс, 09:00–21:00 (CET)</p>
+      <div class="contact-rows">
+        <a href="tel:+377000000" class="contact-row reveal"><span>Телефон</span><b>+377 6 00 00 00</b></a>
+        <a href="mailto:broker@azure-yachts.com" class="contact-row reveal"><span>E-mail</span><b>broker@azure-yachts.com</b></a>
+      </div>
+    </div>
+    <form class="contact-form reveal" id="contactForm" novalidate>
+      <h3>Заявка на просмотр</h3>
+      <label>
+        <span>Ваше имя</span>
+        <input type="text" name="name" required placeholder="Александр">
+      </label>
+      <label>
+        <span>Телефон или e-mail</span>
+        <input type="text" name="contact" required placeholder="+7 900 000-00-00">
+      </label>
+      <label>
+        <span>Интересующая яхта</span>
+        <select name="yacht" id="yachtSelect">
+          <option>Помогите выбрать</option>
+          <option>Azure 62 Fly — € 8.9M</option>
+          <option>Meridian 40m — € 34.5M</option>
+          <option>Zephyr 54 — € 4.2M</option>
+          <option>Corsair 78 Open — € 15.8M</option>
+          <option>Neptune 60m — € 52M</option>
+          <option>Aurora 44 — € 2.7M</option>
+        </select>
+      </label>
+      <label>
+        <span>Бюджет, € млн</span>
+        <input type="text" name="budget" placeholder="например, 10">
+      </label>
+      <button type="submit" class="btn btn-gold btn-full">Отправить заявку</button>
+      <p class="form-note">Нажимая кнопку, вы соглашаетесь с политикой конфиденциальности.</p>
+      <div class="form-success" id="formSuccess">✦ Заявка отправлена. Брокер свяжется с вами в течение 30 минут.</div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <a class="nav-logo" href="#hero">AZURE<span>YACHTS</span></a>
+    <p>© 2025 Azure Yachts. Все права защищены.</p>
+  </div>
+</footer>
+
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <button class="modal-close" data-close aria-label="Закрыть">×</button>
+    <img id="modalImg" src="" alt="">
+    <div class="modal-body">
+      <h3 id="modalTitle"></h3>
+      <p id="modalText"></p>
+      <div class="yacht-specs" id="modalSpecs"></div>
+      <div class="yacht-price" id="modalPrice"></div>
+      <a href="#contact" class="btn btn-gold" data-close>Записаться на просмотр</a>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
