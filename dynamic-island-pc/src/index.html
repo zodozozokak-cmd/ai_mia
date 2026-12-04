@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; script-src 'self'" />
+  <title>Dynamic Island</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="island" id="island">
+
+      <div class="ambient" id="ambient"></div>
+      <div class="alert-ring" id="alertRing"></div>
+
+      <!-- ==================== COMPACT FACE ==================== -->
+      <div class="face face-compact" id="faceCompact">
+        <div class="compact-left">
+          <div class="cam-dot" id="camDot" title="Есть уведомления"></div>
+          <div class="clock">
+            <span class="time" id="time">00<span class="colon">:</span>00</span>
+            <span class="date" id="date">1 января, пн</span>
+          </div>
+        </div>
+
+        <div class="compact-right">
+          <div class="eq" id="eq">
+            <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+          </div>
+          <div class="battery" id="battery" title="Батарея">
+            <svg class="bolt" viewBox="0 0 24 24" id="bolt"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2z"/></svg>
+            <div class="battery-body">
+              <div class="battery-level" id="batteryLevel"></div>
+            </div>
+            <span class="battery-pct" id="batteryPct">100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== EXPANDED FACE ==================== -->
+      <div class="face face-expanded" id="faceExpanded">
+
+        <div class="tabs">
+          <button class="tab active" data-tab="music" id="tabMusic">
+            <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+          </button>
+          <button class="tab" data-tab="timer" id="tabTimer">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+          </button>
+          <button class="tab" data-tab="notes" id="tabNotes">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg>
+          </button>
+          <div class="tab-indicator" id="tabIndicator"></div>
+        </div>
+
+        <div class="tab-pages">
+
+        <!-- ---- MUSIC TAB ---- -->
+        <div class="tab-page page-music active" id="pageMusic">
+          <div class="disc-wrap">
+            <div class="disc" id="disc">
+              <svg class="disc-icon" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+            </div>
+            <div class="track-meta">
+              <div class="track-title" id="trackTitle">Neon Skyline</div>
+              <div class="track-artist" id="trackArtist">Island Demo · синтез в реальном времени</div>
+            </div>
+          </div>
+
+          <div class="visualizer" id="visualizer"></div>
+
+          <div class="progress" id="progress">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <div class="controls">
+            <button class="ctl small" id="btnPrev" title="Назад">
+              <svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM7 5v14"/></svg>
+            </button>
+            <button class="ctl play" id="btnPlay" title="Играть / Пауза">
+              <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <button class="ctl small" id="btnNext" title="Вперёд">
+              <svg viewBox="0 0 24 24"><path d="m5 4 10 8L5 20V4zM17 5v14"/></svg>
+            </button>
+          </div>
+
+          <div class="volume-row">
+            <svg class="vol-icon" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6"/></svg>
+            <input type="range" id="volume" min="0" max="100" value="70" />
+          </div>
+
+          <div class="drop-hint" id="dropHint">Перетащи сюда свой mp3 / wav — заиграет он 🎵</div>
+        </div>
+
+        <!-- ---- TIMER TAB ---- -->
+        <div class="tab-page page-timer" id="pageTimer">
+          <div class="timer-ring-wrap">
+            <svg class="timer-ring" viewBox="0 0 130 130">
+              <circle class="ring-bg" cx="65" cy="65" r="56"/>
+              <circle class="ring-fg" cx="65" cy="65" r="56" id="ringFg"/>
+            </svg>
+            <div class="timer-value" id="timerValue">05:00</div>
+          </div>
+
+          <div class="presets">
+            <button class="preset" data-min="1">1м</button>
+            <button class="preset active" data-min="5">5м</button>
+            <button class="preset" data-min="10">10м</button>
+            <button class="preset" data-min="25">25м</button>
+          </div>
+
+          <div class="timer-controls">
+            <button class="ctl play" id="btnTimerToggle" title="Старт / Пауза">
+              <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <button class="ctl small" id="btnTimerReset" title="Сброс">
+              <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- ---- NOTES TAB ---- -->
+        <div class="tab-page page-notes" id="pageNotes">
+          <div class="note-input-row">
+            <input type="text" id="noteInput" placeholder="Новая заметка…" maxlength="120" />
+            <button class="ctl small accent" id="btnAddNote" title="Добавить">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="notes-list" id="notesList"></div>
+          <div class="notes-empty" id="notesEmpty">Пока пусто. Добавь первую заметку ✨</div>
+        </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
