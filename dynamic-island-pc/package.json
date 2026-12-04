@@ -1,0 +1,12 @@
+{
+  "name": "dynamic-island-pc",
+  "version": "1.0.0",
+  "description": "Dynamic Island for your PC — floating animated bar with music, timer and notes",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^31.0.0"
+  }
+}
