@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ядерный взрыв — 3D</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+  #app { position: fixed; inset: 0; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
+  #ui {
+    position: fixed; left: 16px; bottom: 16px; z-index: 10;
+    font: 13px/1.5 system-ui, Segoe UI, Roboto, sans-serif; color: #dfe6ee;
+    background: rgba(10, 14, 20, 0.72); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(8px);
+    user-select: none; max-width: 320px;
+  }
+  #ui h1 { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #ffd9a0; }
+  #ui .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit; color: #101418; background: linear-gradient(#ffd9a0, #f0a24a);
+    border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600;
+  }
+  button.ghost { background: rgba(255,255,255,0.12); color: #dfe6ee; font-weight: 400; }
+  input[type=range] { width: 130px; accent-color: #f0a24a; }
+  label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #hint { margin-top: 8px; font-size: 11px; color: #93a1b0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="flash"></div>
+<div id="ui">
+  <h1>Ядерный взрыв</h1>
+  <div class="row">
+    <button id="btnBoom">Детонация</button>
+    <button id="btnPause" class="ghost">Пауза</button>
+  </div>
+  <div class="row">
+    <label>Скорость <input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"></label>
+    <label><input id="loop" type="checkbox" checked> Повтор</label>
+  </div>
+  <div id="hint">ЛКМ — вращать камеру · колесо — зум · ПКМ — панорама</div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const GLSL_COMMON = `
+  float hash13(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float vnoise(vec3 x){
+    vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash13(i + vec3(0,0,0)), hash13(i + vec3(1,0,0)), f.x),
+          mix(hash13(i + vec3(0,1,0)), hash13(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x),
+          mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float fbm(vec3 p){
+    float a = 0.5, s = 0.0;
+    for (int i = 0; i < 5; i++){ s += a * vnoise(p); p *= 2.03; a *= 0.5; }
+    return s;
+  }
+  vec3 heatColor(float h){
+    h = clamp(h, 0.0, 1.0);
+    vec3 c = mix(vec3(0.08, 0.07, 0.07), vec3(0.42, 0.15, 0.06), smoothstep(0.0, 0.25, h));
+    c = mix(c, vec3(0.98, 0.38, 0.05), smoothstep(0.25, 0.50, h));
+    c = mix(c, vec3(1.00, 0.75, 0.25), smoothstep(0.50, 0.75, h));
+    c = mix(c, vec3(1.00, 0.99, 0.92), smoothstep(0.75, 1.00, h));
+    return c;
+  }
+`;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 4000);
+camera.position.set(110, 34, 110);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 26, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxDistance = 700;
+controls.minDistance = 15;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.35;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.15, 0.55, 0.78);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(1800, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { uTop: { value: new THREE.Color(0x060a12) }, uHorizon: { value: new THREE.Color(0x4a3f36) } },
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec3 vP; uniform vec3 uTop; uniform vec3 uHorizon;
+      void main(){
+        float h = clamp(normalize(vP).y, 0.0, 1.0);
+        vec3 c = mix(uHorizon, uTop, pow(h, 0.55));
+        gl_FragColor = vec4(c, 1.0);
+      }`
+  })
+);
+scene.add(sky);
+
+const groundUniforms = { uTime: { value: 0 }, uScorch: { value: 0 }, uGlow: { value: 0 } };
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(2600, 2600, 1, 1),
+  new THREE.ShaderMaterial({
+    uniforms: groundUniforms,
+    vertexShader: `
+      varying vec2 vUv; varying vec3 vW;
+      void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: GLSL_COMMON + `
+      varying vec2 vUv; varying vec3 vW;
+      uniform float uTime, uScorch, uGlow;
+      void main(){
+        float n = vnoise(vec3(vUv * 90.0, 0.0)) * 0.6 + vnoise(vec3(vUv * 260.0, 7.0)) * 0.4;
+        vec3 base = mix(vec3(0.13, 0.13, 0.11), vec3(0.21, 0.19, 0.15), n);
+        float d = length(vW.xz);
+        base = mix(base, vec3(0.045, 0.038, 0.035), smoothstep(70.0, 8.0, d) * uScorch);
+        float glow = exp(-d * d / 1400.0) * uGlow;
+        base += heatColor(glow) * glow * 1.4;
+        base = mix(base, vec3(0.055, 0.07, 0.10), smoothstep(320.0, 900.0, d));
+        gl_FragColor = vec4(base, 1.0);
+      }`
+  })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const fireballUniforms = { uTime: { value: 0 }, uHeat: { value: 0 }, uOpacity: { value: 0 } };
+const fireball = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 96, 64),
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: fireballUniforms,
+    vertexShader: `varying vec3 vN; void main(){ vN = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: GLSL_COMMON + `
+      varying vec3 vN; uniform float uTime, uHeat, uOpacity;
+      void main(){
+        vec3 n = normalize(vN);
+        vec3 p = n * 3.2 + vec3(0.0, -uTime * 0.10, 0.0);
+        float q = fbm(p);
+        float f = fbm(p + 1.8 * vec3(q, q * 1.4, -q * 0.7) + uTime * 0.05);
+        float h = clamp(uHeat * (0.35 + 1.05 * f), 0.0, 1.0);
+        vec3 c = heatColor(h);
+        c = mix(c, vec3(0.16, 0.13, 0.12), smoothstep(0.55, 0.0, h) * 0.55);
+        float edge = smoothstep(0.0, 0.35, length(n));
+        gl_FragColor = vec4(c * (0.8 + 1.6 * h), uOpacity * edge);
+      }`
+  })
+);
+scene.add(fireball);
+
+const core = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 32, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+scene.add(core);
+
+const waveUniforms = { uAlpha: { value: 0 } };
+const shockwave = new THREE.Mesh(
+  new THREE.RingGeometry(0.93, 1.0, 180),
+  new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: waveUniforms,
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec2 vP; uniform float uAlpha;
+      void main(){
+        float r = length(vP);
+        float band = smoothstep(0.90, 0.985, r) * (1.0 - smoothstep(0.985, 1.0, r));
+        gl_FragColor = vec4(vec3(1.0, 0.85, 0.6) * band * uAlpha * 2.2, band * uAlpha);
+      }`
+  })
+);
+shockwave.rotation.x = -Math.PI / 2;
+shockwave.position.y = 0.5;
+scene.add(shockwave);
+
+const condensation = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.05, 12, 96),
+  new THREE.MeshBasicMaterial({ color: 0xcfd8e2, transparent: true, opacity: 0, depthWrite: false })
+);
+condensation.rotation.x = -Math.PI / 2;
+condensation.position.y = 10;
+scene.add(condensation);
+
+const COUNT = 9000;
+const seeds = new Float32Array(COUNT * 3);
+const types = new Float32Array(COUNT);
+const delays = new Float32Array(COUNT);
+const scales = new Float32Array(COUNT);
+for (let i = 0; i < COUNT; i++) {
+  seeds[i * 3] = Math.random();
+  seeds[i * 3 + 1] = Math.random();
+  seeds[i * 3 + 2] = Math.random();
+  const r = Math.random();
+  if (r < 0.30) { types[i] = 0; delays[i] = Math.random() * 1.2; scales[i] = 0.7 + Math.random() * 0.9; }
+  else if (r < 0.72) { types[i] = 1; delays[i] = 2.0 + Math.random() * 7.0; scales[i] = 0.8 + Math.random() * 1.2; }
+  else if (r < 0.90) { types[i] = 2; delays[i] = 0.3 + Math.random() * 1.4; scales[i] = 0.6 + Math.random() * 0.9; }
+  else { types[i] = 3; delays[i] = Math.random() * 0.08; scales[i] = 0.25 + Math.random() * 0.35; }
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3));
+pGeo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+pGeo.setAttribute('aType', new THREE.BufferAttribute(types, 1));
+pGeo.setAttribute('aDelay', new THREE.BufferAttribute(delays, 1));
+pGeo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
+
+const smokeUniforms = { uTime: { value: 0 }, uSize: { value: 760 * Math.min(devicePixelRatio, 2) } };
+const smoke = new THREE.Points(pGeo, new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: smokeUniforms,
+  vertexShader: `
+    attribute vec3 aSeed; attribute float aType, aDelay, aScale;
+    uniform float uTime, uSize;
+    varying vec3 vColor; varying float vAlpha;
+    const float PI = 3.14159265;
+    ${''}
+    void main(){
+      vec3 pos = vec3(0.0);
+      float heat = 0.0, alpha = 0.0, sizeMul = 1.0;
+      float life = max(uTime - aDelay, 0.0);
+      float ty = aType;
+
+      if (ty < 0.5) {
+        float rise = 60.0 * (1.0 - exp(-life * 0.10));
+        float colR = (1.6 + life * 0.38) * (0.45 + 0.9 * aSeed.z);
+        float ang = aSeed.x * 2.0 * PI + life * 0.55;
+        float y = rise * (0.30 + 0.70 * aSeed.y);
+        pos = vec3(colR * cos(ang), y, colR * sin(ang));
+        heat = exp(-life * 0.10) * (1.0 - smoothstep(18.0, 55.0, y)) * 0.95;
+        alpha = smoothstep(0.0, 0.5, life) * (1.0 - smoothstep(20.0, 30.0, life));
+        sizeMul = 1.0 + life * 0.14;
+      } else if (ty < 1.5) {
+        float h = 56.0 * (1.0 - exp(-life * 0.075));
+        float R = 5.0 + 27.0 * (1.0 - exp(-life * 0.085));
+        float rt = 5.5 + life * 0.55;
+        float th = aSeed.x * 2.0 * PI;
+        float v = aSeed.y * 2.0 * PI + life * 0.75;
+        pos = vec3((R + rt * cos(v)) * cos(th), h + rt * sin(v) * 0.72, (R + rt * cos(v)) * sin(th));
+        float underside = 0.5 * smoothstep(0.0, -1.0, sin(v));
+        heat = exp(-life * 0.055) * (0.30 + underside * 0.45 + 0.25 * aSeed.z);
+        alpha = smoothstep(0.0, 1.5, life) * (1.0 - smoothstep(34.0, 46.0, life));
+        sizeMul = 1.0 + (life / 46.0) * 2.4;
+      } else if (ty < 2.5) {
+        float d = 3.0 + life * 24.0 * (0.55 + 0.45 * aSeed.x);
+        float ang = aSeed.y * 2.0 * PI;
+        float y = (0.8 + 2.6 * aSeed.z) * exp(-life * 0.22) + 0.6;
+        pos = vec3(d * cos(ang), y, d * sin(ang));
+        heat = exp(-life * 0.45) * 0.55;
+        alpha = smoothstep(0.0, 0.4, life) * (1.0 - smoothstep(7.0, 13.0, life));
+        sizeMul = 1.0 + life * 0.55;
+      } else {
+        vec3 dir = normalize(aSeed * 2.0 - 1.0 + vec3(0.0, 0.55, 0.0));
+        float travel = 60.0 * (1.0 - exp(-life * 1.1));
+        pos = dir * travel;
+        pos.y = max(0.4, dir.y * 55.0 * life * exp(-life * 0.55) + 1.0);
+        heat = exp(-life * 0.9) * 1.1;
+        alpha = smoothstep(0.0, 0.05, life) * (1.0 - smoothstep(1.6, 3.2, life));
+        sizeMul = 0.6;
+      }
+
+      float lt = clamp(life / 30.0, 0.0, 1.0);
+      pos += vec3(
+        sin(pos.y * 0.14 + uTime * 0.4 + aSeed.x * 9.0),
+        sin(pos.x * 0.11 - uTime * 0.3 + aSeed.y * 9.0) * 0.4,
+        cos(pos.z * 0.12 + uTime * 0.35 + aSeed.z * 9.0)
+      ) * (0.4 + 2.2 * (1.0 - lt)) * (ty > 0.5 && ty < 1.5 ? 0.35 : 1.0);
+      pos += (aSeed - 0.5) * 1.6;
+
+      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      float shade = 0.30 + 0.70 * clamp(pos.y / 60.0, 0.0, 1.0);
+      vec3 smokeCol = vec3(0.34, 0.31, 0.28) * shade;
+      vColor = mix(smokeCol, heatColor(heat) * (1.0 + heat * 2.6), clamp(heat * 1.7, 0.0, 1.0));
+      vAlpha = alpha * 0.42 * (0.75 + 0.5 * aScale);
+      gl_PointSize = uSize * aScale * sizeMul / max(-mv.z, 1.0);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying vec3 vColor; varying float vAlpha;
+    void main(){
+      vec2 d = gl_PointCoord - 0.5;
+      float r = length(d) * 2.0;
+      float fall = smoothstep(1.0, 0.15, r);
+      float a = vAlpha * fall;
+      if (a < 0.004) discard;
+      gl_FragColor = vec4(vColor, a);
+    }`
+}));
+scene.add(smoke);
+
+const state = { simT: 0, running: false, started: false, speed: 1, loop: true };
+const flashEl = document.getElementById('flash');
+
+function detonate() {
+  state.simT = 0;
+  state.running = true;
+  state.started = true;
+}
+
+document.getElementById('btnBoom').addEventListener('click', detonate);
+const btnPause = document.getElementById('btnPause');
+btnPause.addEventListener('click', () => {
+  state.running = !state.running && state.started;
+  btnPause.textContent = state.running ? 'Пауза' : 'Продолжить';
+});
+document.getElementById('speed').addEventListener('input', e => { state.speed = parseFloat(e.target.value); });
+document.getElementById('loop').addEventListener('change', e => { state.loop = e.target.checked; });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+const LOOP_T = 50;
+
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (state.running) state.simT += dt * state.speed;
+  const t = state.simT;
+
+  if (state.started && state.loop && t > LOOP_T) { state.simT = 0; }
+
+  smokeUniforms.uTime.value = t;
+  groundUniforms.uTime.value = t;
+  groundUniforms.uScorch.value = Math.min(t / 2, 1);
+  groundUniforms.uGlow.value = Math.exp(-t * 0.30) * 1.8 * (t > 0 ? 1 : 0);
+
+  fireballUniforms.uTime.value = t;
+  fireballUniforms.uHeat.value = Math.exp(-t * 0.16);
+  fireballUniforms.uOpacity.value = THREE.MathUtils.smoothstep(t, 0, 0.12) * (1 - THREE.MathUtils.smoothstep(t, 6, 11));
+  const fbS = 2.0 + 15.0 * (1 - Math.exp(-t * 0.9));
+  fireball.scale.setScalar(Math.max(fbS, 0.001));
+  fireball.position.y = 8 + 26 * (1 - Math.exp(-t * 0.10));
+  fireball.visible = fireballUniforms.uOpacity.value > 0.01;
+
+  const coreO = THREE.MathUtils.smoothstep(t, 0, 0.04) * (1 - THREE.MathUtils.smoothstep(t, 0.7, 1.6));
+  core.material.opacity = coreO;
+  core.scale.setScalar(Math.max(1.2 + 7 * (1 - Math.exp(-t * 2.2)), 0.001));
+  core.position.y = fireball.position.y;
+  core.visible = coreO > 0.01;
+
+  waveUniforms.uAlpha.value = THREE.MathUtils.smoothstep(t, 0, 0.05) * Math.exp(-t * 0.9);
+  const wr = 4 + 220 * (1 - Math.exp(-t * 1.4));
+  shockwave.scale.setScalar(wr);
+  shockwave.visible = waveUniforms.uAlpha.value > 0.01;
+
+  const co = THREE.MathUtils.smoothstep(t, 1.2, 2.2) * (1 - THREE.MathUtils.smoothstep(t, 3.5, 6.5));
+  condensation.material.opacity = co * 0.30;
+  condensation.scale.setScalar(6 + 55 * (1 - Math.exp(-t * 0.9)));
+  condensation.visible = co > 0.01;
+
+  flashEl.style.opacity = state.started ? Math.max(0, 1 - t / 0.4) * 0.9 : 0;
+
+  controls.update();
+  composer.render();
+}
+
+setTimeout(detonate, 900);
+tick();
+</script>
+</body>
+</html>
