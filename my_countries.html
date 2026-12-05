@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌍 Мои страны — был / не был</title>
+<style>
+  :root { color-scheme: dark; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: radial-gradient(1200px 700px at 50% -10%, #1a2a4a 0%, #0d1322 55%, #080b14 100%);
+    color:#e6e9f2; font-family:'Segoe UI', Arial, sans-serif; min-height:100vh; padding:20px 16px 60px;
+  }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { text-align:center; font-size:clamp(20px,4vw,32px); letter-spacing:1px; margin-bottom:6px;
+       background:linear-gradient(90deg,#ffd166,#4dd0ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { text-align:center; color:#8f97ad; font-size:14px; margin-bottom:18px; }
+
+  .panel { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:18px; margin-bottom:16px; }
+  .resrow { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .bigpct { font-size:56px; font-weight:900; line-height:1; min-width:120px; }
+  .bigpct small { font-size:18px; color:#8f97ad; font-weight:600; }
+  .level { font-size:20px; font-weight:700; }
+  .lvl-sub { color:#8f97ad; font-size:13px; margin-top:3px; }
+  .bar { flex:1 1 200px; height:14px; border-radius:8px; background:rgba(255,255,255,0.08); overflow:hidden; min-width:160px; }
+  .bar > div { height:100%; width:0%; border-radius:8px; background:linear-gradient(90deg,#ffd166,#6ddf6d); transition:width .5s; }
+  .regions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .chip { background:rgba(255,255,255,0.06); border-radius:999px; padding:5px 12px; font-size:12.5px; color:#aab2c8; }
+  .chip b { color:#fff; }
+
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  input[type=text] {
+    flex:1 1 220px; padding:11px 16px; border-radius:12px; border:1px solid rgba(255,255,255,0.14);
+    background:rgba(255,255,255,0.06); color:#fff; font-size:15px; outline:none;
+  }
+  input[type=text]:focus { border-color:#4dd0ff; }
+  .tabs { display:flex; gap:6px; }
+  .tab { padding:10px 16px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background:transparent;
+         color:#aab2c8; font-size:14px; cursor:pointer; font-weight:600; }
+  .tab.active { background:#4dd0ff; color:#04121c; border-color:#4dd0ff; }
+  .reset { margin-left:auto; }
+
+  .region-h { margin:22px 0 10px; font-size:15px; letter-spacing:2px; text-transform:uppercase; color:#7f88a0;
+              display:flex; align-items:center; gap:10px; }
+  .region-h::after { content:''; flex:1; height:1px; background:rgba(255,255,255,0.08); }
+  .region-h b { color:#ffd166; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; }
+  .card {
+    background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.09); border-radius:14px;
+    padding:10px; cursor:pointer; user-select:none; transition:transform .12s, border-color .2s, background .2s;
+    position:relative; overflow:hidden;
+  }
+  .card:hover { transform:translateY(-3px); border-color:#4dd0ff66; }
+  .card img { width:100%; height:74px; object-fit:cover; border-radius:8px; display:block; background:#223; }
+  .card .nm { font-size:13px; font-weight:600; margin-top:8px; line-height:1.25; min-height:32px; }
+  .card .st { font-size:12px; margin-top:5px; color:#8f97ad; font-weight:700; letter-spacing:.4px; }
+  .card.visited { background:rgba(109,223,109,0.12); border-color:#6ddf6d88; }
+  .card.visited .st { color:#6ddf6d; }
+  .card.visited::after {
+    content:'✔'; position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:50%;
+    background:#6ddf6d; color:#04140a; font-size:14px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .empty { color:#8f97ad; text-align:center; padding:30px; }
+  .foot { text-align:center; color:#5b637a; font-size:12.5px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌍 Мои страны</h1>
+  <div class="sub">Отмечай страны, где ты был — прогресс сохраняется в браузере</div>
+
+  <div class="panel">
+    <div class="resrow">
+      <div class="bigpct"><span id="pct">0</span>%<br><small id="cnt">0 из 0 стран</small></div>
+      <div class="bar"><div id="fill"></div></div>
+      <div>
+        <div class="level" id="lvl">Новичок 🐣</div>
+        <div class="lvl-sub" id="lvlsub">Мир ещё ждёт тебя!</div>
+      </div>
+    </div>
+    <div class="regions" id="regions"></div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="q" placeholder="🔎 Поиск страны...">
+    <div class="tabs">
+      <button class="tab active" data-f="all">Все</button>
+      <button class="tab" data-f="yes">✅ Был</button>
+      <button class="tab" data-f="no">❌ Не был</button>
+    </div>
+    <button class="tab reset" id="reset">Сбросить всё</button>
+  </div>
+
+  <div id="list"></div>
+  <div class="foot">Флаги: flagcdn.com · Данные хранятся только в твоём браузере</div>
+</div>
+
+<script>
+"use strict";
+const DATA = [
+["ad","Андорра","Европа"],["ae","ОАЭ","Азия"],["af","Афганистан","Азия"],["ag","Антигуа и Барбуда","Сев. Америка"],
+["al","Албания","Европа"],["am","Армения","Азия"],["ao","Ангола","Африка"],["ar","Аргентина","Юж. Америка"],
+["at","Австрия","Европа"],["au","Австралия","Океания"],["az","Азербайджан","Азия"],["ba","Босния и Герцеговина","Европа"],
+["bb","Барбадос","Сев. Америка"],["bd","Бангладеш","Азия"],["be","Бельгия","Европа"],["bf","Буркина-Фасо","Африка"],
+["bg","Болгария","Европа"],["bh","Бахрейн","Азия"],["bi","Бурунди","Африка"],["bj","Бенин","Африка"],
+["bn","Бруней","Азия"],["bo","Боливия","Юж. Америка"],["br","Бразилия","Юж. Америка"],["bs","Багамы","Сев. Америка"],
+["bt","Бутан","Азия"],["bw","Ботсвана","Африка"],["by","Беларусь","Европа"],["bz","Белиз","Сев. Америка"],
+["ca","Канада","Сев. Америка"],["cd","ДР Конго","Африка"],["cf","ЦАР","Африка"],["cg","Республика Конго","Африка"],
+["ch","Швейцария","Европа"],["ci","Кот-д'Ивуар","Африка"],["cl","Чили","Юж. Америка"],["cm","Камерун","Африка"],
+["cn","Китай","Азия"],["co","Колумбия","Юж. Америка"],["cr","Коста-Рика","Сев. Америка"],["cu","Куба","Сев. Америка"],
+["cv","Кабо-Верде","Африка"],["cy","Кипр","Европа"],["cz","Чехия","Европа"],["de","Германия","Европа"],
+["dj","Джибути","Африка"],["dk","Дания","Европа"],["dm","Доминика","Сев. Америка"],["do","Доминикана","Сев. Америка"],
+["dz","Алжир","Африка"],["ec","Эквадор","Юж. Америка"],["ee","Эстония","Европа"],["eg","Египет","Африка"],
+["er","Эритрея","Африка"],["es","Испания","Европа"],["et","Эфиопия","Африка"],["fi","Финляндия","Европа"],
+["fj","Фиджи","Океания"],["fm","Микронезия","Океания"],["fr","Франция","Европа"],["ga","Габон","Африка"],
+["gb","Великобритания","Европа"],["gd","Гренада","Сев. Америка"],["ge","Грузия","Азия"],["gh","Гана","Африка"],
+["gm","Гамбия","Африка"],["gn","Гвинея","Африка"],["gq","Экваториальная Гвинея","Африка"],["gr","Греция","Европа"],
+["gt","Гватемала","Сев. Америка"],["gw","Гвинея-Бисау","Африка"],["gy","Гайана","Юж. Америка"],["hn","Гондурас","Сев. Америка"],
+["hr","Хорватия","Европа"],["ht","Гаити","Сев. Америка"],["hu","Венгрия","Европа"],["id","Индонезия","Азия"],
+["ie","Ирландия","Европа"],["il","Израиль","Азия"],["in","Индия","Азия"],["iq","Ирак","Азия"],
+["ir","Иран","Азия"],["is","Исландия","Европа"],["it","Италия","Европа"],["jm","Ямайка","Сев. Америка"],
+["jo","Иордания","Азия"],["jp","Япония","Азия"],["ke","Кения","Африка"],["kg","Киргизия","Азия"],
+["kh","Камбоджа","Азия"],["ki","Кирибати","Океания"],["km","Коморы","Африка"],["kn","Сент-Китс и Невис","Сев. Америка"],
+["kp","КНДР","Азия"],["kr","Южная Корея","Азия"],["kw","Кувейт","Азия"],["kz","Казахстан","Азия"],
+["la","Лаос","Азия"],["lb","Ливан","Азия"],["lc","Сент-Люсия","Сев. Америка"],["li","Лихтенштейн","Европа"],
+["lk","Шри-Ланка","Азия"],["lr","Либерия","Африка"],["ls","Лесото","Африка"],["lt","Литва","Европа"],
+["lu","Люксембург","Европа"],["lv","Латвия","Европа"],["ly","Либия","Африка"],["ma","Марокко","Африка"],
+["mc","Монако","Европа"],["md","Молдова","Европа"],["me","Черногория","Европа"],["mg","Мадагаскар","Африка"],
+["mh","Маршалловы Острова","Океания"],["mk","Северная Македония","Европа"],["ml","Мали","Африка"],["mm","Мьянма","Азия"],
+["mn","Монголия","Азия"],["mr","Мавритания","Африка"],["mt","Мальта","Европа"],["mu","Маврикий","Африка"],
+["mv","Мальдивы","Азия"],["mw","Малави","Африка"],["mx","Мексика","Сев. Америка"],["my","Малайзия","Азия"],
+["mz","Мозамбик","Африка"],["na","Намибия","Африка"],["ne","Нигер","Африка"],["ng","Нигерия","Африка"],
+["ni","Никарагуа","Сев. Америка"],["nl","Нидерланды","Европа"],["no","Норвегия","Европа"],["np","Непал","Азия"],
+["nr","Науру","Океания"],["nz","Новая Зеландия","Океания"],["om","Оман","Азия"],["pa","Панама","Сев. Америка"],
+["pe","Перу","Юж. Америка"],["pg","Папуа — Новая Гвинея","Океания"],["ph","Филиппины","Азия"],["pk","Пакистан","Азия"],
+["pl","Польша","Европа"],["ps","Палестина","Азия"],["pt","Португалия","Европа"],["pw","Палау","Океания"],
+["py","Парагвай","Юж. Америка"],["qa","Катар","Азия"],["ro","Румыния","Европа"],["rs","Сербия","Европа"],
+["ru","Россия","Европа"],["rw","Руанда","Африка"],["sa","Саудовская Аравия","Азия"],["sb","Соломоновы Острова","Океания"],
+["sc","Сейшелы","Африка"],["sd","Судан","Африка"],["se","Швеция","Европа"],["sg","Сингапур","Азия"],
+["si","Словения","Европа"],["sk","Словакия","Европа"],["sl","Сьерра-Леоне","Африка"],["sm","Сан-Марино","Европа"],
+["sn","Сенегал","Африка"],["so","Сомали","Африка"],["sr","Суринам","Юж. Америка"],["ss","Южный Судан","Африка"],
+["st","Сан-Томе и Принсипи","Африка"],["sv","Сальвадор","Сев. Америка"],["sy","Сирия","Азия"],["sz","Эсватини","Африка"],
+["td","Чад","Африка"],["tg","Того","Африка"],["th","Таиланд","Азия"],["tj","Таджикистан","Азия"],
+["tl","Восточный Тимор","Азия"],["tm","Туркменистан","Азия"],["tn","Тунис","Африка"],["to","Тонга","Океания"],
+["tr","Турция","Азия"],["tt","Тринидад и Тобаго","Сев. Америка"],["tv","Тувалу","Океания"],["tw","Тайвань","Азия"],
+["tz","Танзания","Африка"],["ua","Украина","Европа"],["ug","Уганда","Африка"],["us","США","Сев. Америка"],
+["uy","Уругвай","Юж. Америка"],["uz","Узбекистан","Азия"],["va","Ватикан","Европа"],["vc","Сент-Винсент и Гренадины","Сев. Америка"],
+["ve","Венесуэла","Юж. Америка"],["vn","Вьетнам","Азия"],["vu","Вануату","Океания"],["ws","Самоа","Океания"],
+["ye","Йемен","Азия"],["za","ЮАР","Африка"],["zm","Замбия","Африка"],["zw","Зимбабве","Африка"],
+["mv","Мальдивы","Азия"]
+];
+const seen = new Set(); const UNIQ=[];
+for(const d of DATA){ const k=d[0]; if(seen.has(k)) continue; seen.add(k); UNIQ.push(d); }
+
+const KEY='visited_countries_v1';
+let visited = {};
+try{ visited = JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){ visited={}; }
+let filter='all', query='';
+
+const $=id=>document.getElementById(id);
+const REGION_ORDER=['Европа','Азия','Африка','Сев. Америка','Юж. Америка','Океания'];
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(visited)); }catch(e){} }
+function toggle(code){
+  if(visited[code]) delete visited[code]; else visited[code]=1;
+  save(); render();
+}
+
+function levels(n,pct){
+  if(n===0) return ['Новичок 🐣','Отметь первую страну — и начнём!'];
+  if(pct<2)  return ['Турист-новичок 🐣','Первые шаги по планете'];
+  if(pct<5)  return ['Любопытный путешественник 🧭','Уже есть что рассказать'];
+  if(pct<10) return ['Опытный турист 🎒','Десяток стран — серьёзно!'];
+  if(pct<20) return ['Путешественник ✈️','Ты видел больше, чем большинство'];
+  if(pct<35) return ['Мастер перелётов 🛫','Половина мира не за горами'];
+  if(pct<50) return ['Гражданин мира 🌐','Ты знаешь планету лучше многих'];
+  if(pct<70) return ['Покоритель континентов 🏔','Мир становится твоим домом'];
+  if(pct<90) return ['Легенда трэвела 🌟','Осталось совсем чуть-чуть!'];
+  return ['АБСОЛЮТНЫЙ ЧЕМПИОН 🏆','Ты видел ВЕСЬ МИР!'];
+}
+
+function render(){
+  const total=UNIQ.length;
+  const n=Object.keys(visited).length;
+  const pct=total? Math.round(n/total*100):0;
+  $('pct').textContent=pct;
+  $('cnt').textContent=n+' из '+total+' стран';
+  $('fill').style.width=pct+'%';
+  const lv=levels(n,pct);
+  $('lvl').textContent=lv[0]; $('lvlsub').textContent=lv[1];
+
+  const reg={};
+  for(const c of UNIQ){ reg[c[2]]=reg[c[2]]||[0,0]; reg[c[2]][1]++; if(visited[c[0]]) reg[c[2]][0]++; }
+  $('regions').innerHTML=REGION_ORDER.map(r=>{
+    const v=reg[r]||[0,0];
+    return '<span class="chip">'+r+': <b>'+v[0]+'</b> / '+v[1]+'</span>';
+  }).join('')+'<span class="chip">Всего отмечено: <b>'+n+'</b></span>';
+
+  const q=query.trim().toLowerCase();
+  let html='';
+  for(const rname of REGION_ORDER){
+    const list=UNIQ.filter(c=>c[2]===rname
+      && (filter==='all' || (filter==='yes'&&visited[c[0]]) || (filter==='no'&&!visited[c[0]]))
+      && (!q || c[1].toLowerCase().includes(q)));
+    if(!list.length) continue;
+    html+='<div class="region-h">'+rname+' · <b>'+list.filter(c=>visited[c[0]]).length+'/'+list.length+'</b></div>';
+    html+='<div class="grid">'+list.map(c=>
+      '<div class="card'+(visited[c[0]]?' visited':'')+'" data-code="'+c[0]+'">'+
+      '<img loading="lazy" src="https://flagcdn.com/w160/'+c[0]+'.png" alt="'+c[1]+'">'+
+      '<div class="nm">'+c[1]+'</div><div class="st">'+(visited[c[0]]?'БЫЛ ✅':'НЕ БЫЛ ❌')+'</div></div>'
+    ).join('')+'</div>';
+  }
+  $('list').innerHTML=html || '<div class="empty">Ничего не найдено 🤷</div>';
+}
+
+document.addEventListener('click',e=>{
+  const card=e.target.closest('.card');
+  if(card) toggle(card.dataset.code);
+  const tab=e.target.closest('.tab[data-f]');
+  if(tab){
+    document.querySelectorAll('.tab[data-f]').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active'); filter=tab.dataset.f; render();
+  }
+});
+$('q').addEventListener('input',e=>{ query=e.target.value; render(); });
+$('reset').addEventListener('click',()=>{
+  if(confirm('Точно сбросить все отметки?')){ visited={}; save(); render(); }
+});
+
+render();
+</script>
+</body>
+</html>

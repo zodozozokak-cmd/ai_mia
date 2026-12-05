@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ТРИ НОЛЬ-НОЛЬ — хоррор</title>
+<style>
+  :root { color-scheme: dark; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; padding:16px; background:#050308;
+    font-family:'Segoe UI', Arial, sans-serif;
+  }
+  h1 { font-size:clamp(16px,3.5vw,28px); letter-spacing:6px; color:#8a8298; font-weight:600; text-transform:uppercase; }
+  #frame { width:min(96vw,1024px); border-radius:14px; overflow:hidden; box-shadow:0 0 80px rgba(120,0,20,.15), 0 20px 60px rgba(0,0,0,.8); line-height:0; }
+  canvas { width:100%; height:auto; display:block; cursor:pointer; }
+  .hint { color:#4d4757; font-size:12px; letter-spacing:.5px; }
+</style>
+</head>
+<body>
+  <h1>3:00</h1>
+  <div id="frame"><canvas id="c" width="960" height="540"></canvas></div>
+  <div class="hint">Клик — запустить / звук вкл-выкл · со звуком страшнее 🔊</div>
+
+<script>
+"use strict";
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d');
+const W = cvs.width, H = cvs.height;
+
+/* ================= audio ================= */
+let AC=null, soundOn=true, started=false;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function tone(f,d,type,vol,slide,delay){
+  const a=ac(); if(!a||!soundOn) return;
+  const t0=a.currentTime+(delay||0);
+  const o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(f,t0);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t0+d);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.1,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+d+0.05);
+}
+function noiseBurst(d,vol,lp,delay){
+  const a=ac(); if(!a||!soundOn) return;
+  const t0=a.currentTime+(delay||0);
+  const n=Math.floor(a.sampleRate*d), buf=a.createBuffer(1,n,a.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++) ch[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource(); s.buffer=buf;
+  const f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp||800;
+  const g=a.createGain(); g.gain.setValueAtTime(vol||0.2,t0);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  s.connect(f); f.connect(g); g.connect(a.destination); s.start(t0);
+}
+const sfx={
+  drone(){ tone(55,6,'sawtooth',0.03,48); tone(58,6,'sine',0.04,50); },
+  tick(){ noiseBurst(0.03,0.06,3000); },
+  heartbeat(){ tone(50,0.14,'sine',0.25,38); tone(46,0.18,'sine',0.2,34,null,0.22); },
+  step(){ noiseBurst(0.12,0.28,300); tone(65,0.12,'sine',0.18,40); },
+  creak(){ tone(180,1.4,'sawtooth',0.05,120); tone(233,1.2,'sawtooth',0.035,170,0.2); },
+  whisper(){ for(let i=0;i<5;i++) noiseBurst(0.25,0.05,1400,i*0.28); },
+  slime(){ tone(90,0.5,'sine',0.06,60); noiseBurst(0.4,0.05,500); },
+  sting(){ tone(660,1.2,'sawtooth',0.22,110); tone(622,1.2,'sawtooth',0.2,105,0.02); tone(932,1.0,'square',0.12,150,0.02); noiseBurst(1.0,0.4,2500); },
+  bell(){ tone(392,2.2,'sine',0.08,388); }
+};
+
+/* ================= state ================= */
+let T=0, last=0, phase=-1, phaseT=0, shake=0, flashRed=0, glitch=0, flicker=0;
+let scene='title'; // title | room | corridor | scare | morning | end
+let flags={};
+
+const caps=[
+  {a:3.0, b:7.5,  t:'Часы в его комнате стояли. Стрелки замерли на 3:00.'},
+  {a:7.5, b:11.5, t:'Ровно три ноль-ноль. И секунды не тикали.'},
+  {a:11.5,b:16.0, t:'А потом из кухни раздался звук. Хлюп... хлюп...'},
+  {a:16.0,b:21.0, t:'В ту ночь Никита не уснул. Он смотрел на часы.'},
+  {a:21.0,b:25.5, t:'В 3:00 часы остановились. В комнате стало очень холодно.'},
+  {a:25.5,b:30.5, t:'По коридору зашагали шаги. Неправильные.'},
+  {a:30.5,b:35.0, t:'Ручка его двери начала поворачиваться. Туда-обратно.'},
+  {a:35.0,b:40.0, t:'«Мам, это я... Открой... Мне холодно на улице...»'},
+  {a:40.0,b:43.2, t:'Это говорил его голос. Но это был не Никита.'},
+  {a:43.2,b:45.2, t:''},
+  {a:45.2,b:50.5, t:'На подоконнике осталась записка: «не отвечай. даже если это буду я».'},
+  {a:50.5,b:56.0, t:'ОН ПРИХОДИТ В 3:00. НЕ ОТКРЫВАЙ.'}
+];
+
+/* ================= drawing helpers ================= */
+function vignette(strength){
+  const g=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.85);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,'+strength+')');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function caption(text,alpha){
+  if(!text) return;
+  ctx.save(); ctx.globalAlpha=alpha===undefined?1:alpha;
+  ctx.font='26px Georgia, serif'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(0,0,0,0.65)'; rr(0,H-78,W,64); ctx.fill();
+  ctx.fillStyle='#cfc8d8'; ctx.shadowColor='#000'; ctx.shadowBlur=6;
+  ctx.fillText(text, W/2, H-38);
+  ctx.restore();
+}
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+function drawClock(x,y,r,twitch){
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle='#d8d2c4'; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#241d16'; ctx.lineWidth=4; ctx.stroke();
+  ctx.fillStyle='#241d16';
+  for(let i=0;i<12;i++){ const a=i/12*Math.PI*2;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*(r-9),Math.sin(a)*(r-9),i%3===0?3:1.6,0,Math.PI*2); ctx.fill(); }
+  ctx.strokeStyle='#241d16'; ctx.lineCap='round';
+  ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(-Math.PI/2)*r*0.45,Math.sin(-Math.PI/2)*r*0.45); ctx.stroke(); // минутная на 12
+  ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(r*0.5,0); ctx.stroke(); // часовая на 3
+  const sa=twitch? Math.sin(T*30)*0.05 : (Math.floor(T*1)%2?0.03:-0.02);
+  ctx.strokeStyle='#a32020'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(sa-Math.PI/2)*r*0.7, Math.sin(sa-Math.PI/2)*r*0.7); ctx.stroke();
+  ctx.restore();
+}
+
+/* ================= scenes ================= */
+function drawRoom(t, stopped){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b0d1c'); g.addColorStop(1,'#050409');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  const flick = flicker>0 ? (Math.random()<0.1?0.4:1) : 1;
+
+  // окно
+  ctx.fillStyle='#101527'; rr(90,90,190,240,6); ctx.fill();
+  const moon=ctx.createRadialGradient(160,160,4,160,160,120);
+  moon.addColorStop(0,'rgba(200,215,255,'+(0.5*flick)+')'); moon.addColorStop(1,'rgba(200,215,255,0)');
+  ctx.fillStyle=moon; ctx.fillRect(80,80,220,260);
+  ctx.fillStyle='rgba(210,225,255,'+(0.16*flick)+')';
+  ctx.beginPath(); ctx.moveTo(90,90); ctx.lineTo(280,90); ctx.lineTo(430,470); ctx.lineTo(200,470); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#060812'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(185,90); ctx.lineTo(185,330); ctx.moveTo(90,210); ctx.lineTo(280,210); ctx.stroke();
+
+  // шкаф
+  ctx.fillStyle='#151022'; rr(640,120,230,350,4); ctx.fill();
+  ctx.strokeStyle='#241b36'; ctx.lineWidth=4; ctx.strokeRect(640,120,230,350);
+  ctx.beginPath(); ctx.moveTo(755,120); ctx.lineTo(755,470); ctx.stroke();
+  if(stopped){ // приоткрытая дверца
+    ctx.fillStyle='#000'; ctx.beginPath(); ctx.moveTo(755,120); ctx.lineTo(870,120); ctx.lineTo(900,470); ctx.lineTo(755,470); ctx.closePath(); ctx.fill();
+  }
+
+  // кровать
+  ctx.fillStyle='#191330'; rr(420,380,330,90,10); ctx.fill();
+  ctx.fillStyle='#241b40'; rr(400,360,40,110,6); ctx.fill();
+  ctx.fillStyle='#2c2250'; rr(430,340,300,60,16); ctx.fill();
+  const br=Math.sin(T*1.4)*3;
+  ctx.fillStyle='#332a5c'; rr(560,320+br,160,44,20); ctx.fill();
+  ctx.fillStyle='#e8c39e'; ctx.beginPath(); ctx.arc(545,342+br,17,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#241b40'; ctx.beginPath(); ctx.arc(545,336+br,17,Math.PI,Math.PI*2); ctx.fill();
+
+  drawClock(480,190,64, stopped && t>0.4);
+
+  // холодный пар дыхания
+  if(stopped && Math.sin(T*1.4)>0.4){
+    ctx.fillStyle='rgba(200,215,255,0.08)';
+    ctx.beginPath(); ctx.arc(552,330+br,8+Math.sin(T*2)*3,0,Math.PI*2); ctx.fill();
+  }
+  vignette(0.75);
+}
+
+function drawCorridor(t){
+  ctx.fillStyle='#030204'; ctx.fillRect(0,0,W,H);
+  // стены коридора
+  ctx.fillStyle='#0d0913';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(330,110); ctx.lineTo(330,470); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W,0); ctx.lineTo(630,110); ctx.lineTo(630,470); ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#080510';
+  ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(330,470); ctx.lineTo(630,470); ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#060310';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(330,110); ctx.lineTo(630,110); ctx.lineTo(W,0); ctx.closePath(); ctx.fill();
+
+  // дверь
+  ctx.fillStyle='#1a1210'; rr(360,120,240,350,4); ctx.fill();
+  ctx.strokeStyle='#0d0908'; ctx.lineWidth=5;
+  ctx.strokeRect(385,150,80,130); ctx.strokeRect(510,150,80,130);
+  ctx.strokeRect(385,310,80,130); ctx.strokeRect(510,310,80,130);
+
+  // тень под дверью
+  const sh=Math.min(1,t/6);
+  ctx.fillStyle='rgba(0,0,0,'+sh+')';
+  ctx.beginPath(); ctx.moveTo(360,470); ctx.lineTo(600,470); ctx.lineTo(600+sh*60,540); ctx.lineTo(360-sh*60,540); ctx.closePath(); ctx.fill();
+
+  // ручка крутится
+  ctx.save(); ctx.translate(575,300); ctx.rotate(Math.sin(t*2.2)*0.5);
+  ctx.fillStyle='#3d3d46'; ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fill();
+  ctx.fillRect(0,-4,34,8); ctx.restore();
+
+  // пальцы из-под двери
+  if(t>6.2){
+    const fp=Math.min(1,(t-6.2)/1.6);
+    ctx.strokeStyle='#cfc2b4'; ctx.lineWidth=9; ctx.lineCap='round';
+    for(let i=0;i<5;i++){
+      const fx=430+i*26, fy=470+fp*(26+i%2*8);
+      ctx.beginPath(); ctx.moveTo(fx,470+2); ctx.quadraticCurveTo(fx+6,fy-10,fx+2,fy); ctx.stroke();
+    }
+  }
+  // шёпот-текст
+  if(t>4.5){
+    ctx.font='30px Georgia, serif'; ctx.textAlign='center';
+    const txt='«мам... открой...»';
+    for(let i=0;i<txt.length;i++){
+      const jx=Math.sin(T*17+i*2.4)*2.2, jy=Math.cos(T*13+i*1.7)*2.2;
+      ctx.fillStyle='rgba(150,140,150,'+(0.25+0.2*Math.sin(T*9+i))+')';
+      ctx.fillText(txt[i], 480-ctx.measureText(txt).width/2 + i*ctx.measureText(txt[i]).width + jx, 200+jy);
+    }
+  }
+  vignette(0.85);
+}
+
+function drawScare(t){
+  if(t<0.55){
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+    const r=Math.min(W,H)*(0.4+t*1.6);
+    const g=ctx.createRadialGradient(W/2,H/2,r*0.15,W/2,H/2,r);
+    g.addColorStop(0,'#e8d84a'); g.addColorStop(0.45,'#7a6a10'); g.addColorStop(0.8,'#241c04'); g.addColorStop(1,'#000');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(W/2,H/2,r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(W/2+Math.sin(t*40)*10,H/2,r*0.18,0,Math.PI*2); ctx.fill();
+    for(let i=0;i<6;i++){ // вены
+      ctx.strokeStyle='rgba(120,20,20,0.5)'; ctx.lineWidth=3; ctx.beginPath();
+      ctx.moveTo(W/2+r*0.9, H/2+Math.sin(i*2.1)*r*0.8);
+      ctx.quadraticCurveTo(W/2+r*0.4,H/2+Math.sin(i*3)*40, W/2+r*0.12, H/2+Math.sin(i*5)*20); ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+    ctx.font='900 110px Georgia, serif'; ctx.textAlign='center';
+    ctx.fillStyle='#7a0d0d'; ctx.globalAlpha=Math.max(0,1-(t-0.55)*0.7);
+    ctx.fillText('НАШЁЛ.', W/2+Math.sin(t*60)*8, H/2+30);
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawMorning(t){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#3a4152'); g.addColorStop(1,'#232833');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#5a6375'; rr(90,90,190,240,6); ctx.fill();
+  ctx.fillStyle='rgba(235,240,255,0.5)'; ctx.fillRect(95,95,180,230);
+  ctx.strokeStyle='#2c313d'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(185,90); ctx.lineTo(185,330); ctx.moveTo(90,210); ctx.lineTo(280,210); ctx.stroke();
+
+  ctx.fillStyle='#494f5e'; rr(420,380,330,90,10); ctx.fill();
+  ctx.fillStyle='#3d4351'; rr(400,360,40,110,6); ctx.fill();
+  ctx.fillStyle='#565d6e'; rr(470,395,240,40,14); ctx.fill(); // одеяло сбито
+
+  drawClock(480,190,64,false);
+
+  // записка
+  ctx.save(); ctx.translate(320,352); ctx.rotate(-0.06);
+  ctx.fillStyle='#e8e2d0'; rr(-46,-30,92,60,3); ctx.fill();
+  ctx.strokeStyle='#8a8574'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(-34,-16); ctx.lineTo(34,-16); ctx.moveTo(-34,-4); ctx.lineTo(28,-4); ctx.moveTo(-34,8); ctx.lineTo(34,8); ctx.stroke();
+  ctx.fillStyle='#7a0d0d'; ctx.font='16px Georgia, serif'; ctx.textAlign='center'; ctx.fillText('не открывай',0,24);
+  ctx.restore();
+  vignette(0.55);
+}
+
+/* ================= director ================= */
+const script=[
+  {d:3.0,  sc:'title',    enter(){ sfx.bell(); }, draw(t){
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+    const fl = Math.random()<0.06?0.35:1;
+    ctx.globalAlpha=fl; ctx.font='900 92px Georgia, serif'; ctx.textAlign='center';
+    ctx.fillStyle='#8a0d0d'; ctx.shadowColor='#300'; ctx.shadowBlur=30;
+    ctx.fillText('ТРИ НОЛЬ-НОЛЬ', W/2+Math.sin(T*2)*3, H/2);
+    ctx.shadowBlur=0; ctx.globalAlpha=1;
+    ctx.font='22px Georgia, serif'; ctx.fillStyle='#55506a';
+    ctx.fillText('страшилка', W/2, H/2+60);
+    vignette(0.8);
+  }},
+  {d:8.5,  sc:'room', enter(){ sfx.drone(); }, draw(t){ drawRoom(t,false); }},
+  {d:4.5,  sc:'room', enter(){ sfx.slime(); }, draw(t){ drawRoom(t,false); }},
+  {d:4.5,  sc:'room', enter(){}, draw(t){ drawRoom(t,false); }},
+  {d:4.5,  sc:'room', enter(){ sfx.heartbeat(); }, draw(t){ drawRoom(t,true); }},
+  {d:5.0,  sc:'corridor', enter(){ flags.steps=0; }, draw(t){
+    drawCorridor(t*2.4);
+    const should=Math.floor(t*1.4);
+    if(should>flags.steps){ flags.steps=should; sfx.step(); shake=Math.max(shake,3); }
+  }},
+  {d:4.5,  sc:'corridor', enter(){ sfx.creak(); }, draw(t){ drawCorridor(12+t*2.4); }},
+  {d:5.0,  sc:'corridor', enter(){ sfx.whisper(); }, draw(t){ drawCorridor(16.5+t*2.4); }},
+  {d:2.2,  sc:'scare', enter(){ sfx.sting(); shake=22; flashRed=1; }, draw(t){ drawScare(t); }},
+  {d:2.0,  sc:'scare', enter(){}, draw(t){ drawScare(0.7+t*0.15); }},
+  {d:5.3,  sc:'morning', enter(){ sfx.bell(); }, draw(t){ drawMorning(t); }},
+  {d:5.5,  sc:'morning', enter(){}, draw(t){
+    drawMorning(t);
+    ctx.fillStyle='rgba(0,0,0,'+Math.min(0.85,t*0.4)+')'; ctx.fillRect(0,0,W,H);
+    if(t>0.8){
+      const fl=Math.random()<0.08?0.4:1; ctx.globalAlpha=fl;
+      ctx.font='900 54px Georgia, serif'; ctx.textAlign='center';
+      ctx.fillStyle='#8a0d0d'; ctx.fillText('ОН ПРИХОДИТ В 3:00', W/2+Math.sin(T*3)*2, H/2-10);
+      ctx.fillStyle='#cfc8d8'; ctx.font='30px Georgia, serif';
+      ctx.fillText('не открывай', W/2, H/2+50);
+      ctx.globalAlpha=1;
+    }
+  }}
+];
+
+function captionFor(globalT){
+  for(const c of caps) if(globalT>=c.a && globalT<c.b) return c;
+  return null;
+}
+
+function frame(ms){
+  const dt=Math.min(0.05,(ms-last)/1000||0.016); last=ms;
+  T+=dt;
+
+  if(phase===-1){ phase=0; phaseT=0; script[0].enter&&script[0].enter(); }
+  else{
+    phaseT+=dt;
+    const s=script[phase];
+    if(phaseT>=s.d){ phase++; phaseT=0;
+      if(phase>=script.length){ phase=0; phaseT=0; flags={}; script[0].enter&&script[0].enter(); }
+      else script[phase].enter&&script[phase].enter();
+    }
+  }
+  const s=script[phase];
+
+  ctx.save();
+  const shx=(Math.random()-0.5)*shake, shy=(Math.random()-0.5)*shake;
+  shake=Math.max(0,shake-dt*30);
+  ctx.translate(shx,shy);
+  s.draw(phaseT);
+  ctx.restore();
+
+  if(!started){
+    ctx.fillStyle='rgba(0,0,0,0.72)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#cfc8d8'; ctx.font='34px Georgia, serif'; ctx.textAlign='center';
+    ctx.fillText('▶  нажми, чтобы смотреть', W/2, H/2);
+    ctx.font='18px Georgia, serif'; ctx.fillStyle='#6a6380';
+    ctx.fillText('со звуком страшнее. не открывай в темноте.', W/2, H/2+44);
+  } else {
+    const c=captionFor(capsGlobal());
+    const fadeIn=c? Math.min(1,(capsGlobal()-c.a)*2.5, (c.b-capsGlobal())*2.5) : 0;
+    caption(c?c.t:'', Math.max(0,Math.min(1,fadeIn)));
+  }
+
+  if(flashRed>0){ ctx.fillStyle='rgba(120,0,0,'+flashRed*0.35+')'; ctx.fillRect(0,0,W,H); flashRed-=dt*1.4; }
+
+  requestAnimationFrame(frame);
+}
+let _gT=0;
+function capsGlobal(){ // глобальное время = сумма длительностей до текущей фазы + phaseT
+  let t=0; for(let i=0;i<phase;i++) t+=script[i].d; return t+phaseT;
+}
+
+cvs.addEventListener('pointerdown',()=>{
+  if(!started){ started=true; ac(); sfx.bell(); return; }
+  soundOn=!soundOn;
+});
+addEventListener('keydown',e=>{ if(e.key==='r'||e.key==='R'||e.key==='к'||e.key==='К'){ phase=0; phaseT=0; flags={}; script[0].enter&&script[0].enter(); }});
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
